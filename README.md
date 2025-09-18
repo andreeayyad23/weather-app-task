@@ -1,69 +1,120 @@
-# React + TypeScript + Vite
+# WeatherWise 🌤️
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern, creative, and fully responsive **Weather Application** built with **React, TypeScript, and Vite**, powered by **OpenWeatherMap API**.  
+The app allows users to fetch current weather and a 5-day forecast by city name, zip code, coordinates, or their current location.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## 🚀 Features
 
-## Expanding the ESLint configuration
+- **Search weather** by city, zip code, or coordinates.
+- **Use current location** to fetch weather data.
+- **Current Weather Card**:
+  - Large central weather icon with glowing badge.
+  - Temperature, feels-like, humidity, wind speed, pressure.
+  - Animated gradient background for a dynamic look.
+- **5-Day Forecast**:
+  - Scrollable forecast cards with icons, temperatures, and weather descriptions.
+  - Hover animations and gradient styling for modern UI.
+- **Error handling** for invalid locations or API failures.
+- **Responsive design** for mobile, tablet, and desktop.
+- **Modern UI** with glassmorphism, gradient backgrounds, and smooth hover effects.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+---
 
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## 🛠️ Tech Stack
 
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
+- **Frontend:** React 18 + TypeScript + Vite
+- **Styling:** Tailwind CSS
+- **API:** OpenWeatherMap ([5 Day / 3 Hour Forecast](https://openweathermap.org/forecast5), [Current Weather](https://openweathermap.org/current))
+- **State & Data Fetching:** Custom hooks (`useWeather`, `useCurrentWeather`, `useForecast`)
+- **Environment Management:** `.env` file for API key and base URL
+- **Icons:** OpenWeatherMap icons
+- **Build Tool:** Vite
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+---
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 🔧 Setup & Installation
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+1. **Clone the repo:**
+    ```bash
+    git clone https://github.com/yourusername/weatherwise.git
+    cd weatherwise
+    ```
 
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+2. **Install dependencies:**
+    ```bash
+    npm install
+    # or
+    yarn install
+    ```
+
+3. **Create `.env` file** in the project root:
+    ```env
+    VITE_API_KEY=your_openweathermap_api_key_here
+    VITE_BASE_URL=https://api.openweathermap.org/data/2.5
+    ```
+    > Note: The `.env` file is ignored by Git to keep your API key private. Obtain your own API key from [OpenWeatherMap](https://openweathermap.org/api).
+
+4. **Run the development server:**
+    ```bash
+    npm run dev
+    # or
+    yarn dev
+    ```
+    Open [http://localhost:5173](http://localhost:5173) to view the app.
+
+---
+
+## 📝 Usage
+
+1. Enter a city name (e.g., `London`), zip code (e.g., `10001`), or coordinates (e.g., `40.71,-74.01`) in the search bar and click **Get Weather**.
+2. Click **Use My Location** to fetch weather for your current geolocation (browser permission required).
+3. Scroll horizontally in the forecast section to view upcoming weather.
+4. Hover over forecast cards for interactive effects.
+
+---
+
+## 🌈 UI Features
+
+- Animated gradient backgrounds (sky → pink → violet).
+- Glowing circular badge for the current weather icon.
+- Glassmorphic search and forecast cards.
+- Smooth hover and scale animations for buttons and forecast tiles.
+- Fully responsive layout across devices.
+
+---
+
+## ⚡ Scripts
+
+| Command             | Description                        |
+| ------------------- | ---------------------------------- |
+| `npm run dev`       | Start development server           |
+| `npm run build`     | Build production-ready app         |
+| `npm run preview`   | Preview production build locally   |
+| `npm run lint`      | Run TypeScript/ESLint checks       |
+
+---
+
+## 🔐 Environment Variables
+
+| Variable         | Description                          |
+| ---------------- | ------------------------------------ |
+| `VITE_API_KEY`   | Your OpenWeatherMap API key          |
+| `VITE_BASE_URL`  | Base URL for OpenWeatherMap API      |
+
+---
+
+## 📦 Project Structure
+
+```text
+src/
+├─ components/        # Reusable UI components
+├─ features/          # Weather app main feature (WeatherApp.tsx)
+├─ hooks/             # Custom hooks (e.g., useWeather, useCurrentWeather, useForecast)
+├─ services/          # API client and weather service functions
+├─ types/             # TypeScript types for API data and props
+├─ utils/             # Helper functions (e.g., date/time formatting, temperature formatting)
+├─ App.tsx            # Main App component
+├─ main.tsx           # Entry point
+└─ config.ts          # Centralized environment config (loads VITE_* variables)
