@@ -2,6 +2,27 @@
 // src/features/WeatherApp.tsx
 import React, { useState } from "react";
 import { useWeather } from "../hooks/useWeather";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+} from "chart.js";
+import { Line } from "react-chartjs-2";
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend
+);
 
 const WeatherApp: React.FC = () => {
   const { data, loading, error, fetchWeather, clearWeather } = useWeather();
@@ -41,21 +62,88 @@ const WeatherApp: React.FC = () => {
 
   const formatTemp = (t: number) => `${Math.round(t)}°`;
 
+  // Extract daily forecast for next 4 days (excluding today if needed)
+  const getDailyForecast = () => {
+    if (!forecast) return [];
+    const daily = [];
+    const seenDates = new Set();
+
+    for (const item of forecast.list) {
+      const date = new Date(
+        (item.dt + forecast.city.timezone) * 1000
+      ).toDateString();
+      if (!seenDates.has(date)) {
+        seenDates.add(date);
+        daily.push(item);
+        if (daily.length >= 4) break; // Get only 4 days
+      }
+    }
+
+    return daily;
+  };
+
+  const dailyForecast = getDailyForecast();
+
+  // Prepare chart data
+  const chartData = {
+    labels: dailyForecast.map((item) =>
+      new Date(
+        (item.dt + (forecast?.city?.timezone ?? 0)) * 1000
+      ).toLocaleDateString()
+    ),
+    datasets: [
+      {
+        label: "Temperature (°F)",
+        data: dailyForecast.map((item) => Math.round(item.main.temp)),
+        fill: true,
+        backgroundColor: "rgba(59, 130, 246, 0.1)",
+        borderColor: "#3b82f6",
+        tension: 0.4,
+        pointBackgroundColor: "#3b82f6",
+        pointBorderColor: "#fff",
+        pointBorderWidth: 2,
+        pointRadius: 6,
+      },
+    ],
+  };
+
+  const chartOptions = {
+    responsive: true,
+    plugins: {
+      legend: {
+        display: false,
+      },
+      tooltip: {
+        callbacks: {
+          label: function (context: any) {
+            return `${context.raw}°F`;
+          },
+        },
+      },
+    },
+    scales: {
+      x: {
+        display: false, // Hide X axis
+      },
+      y: {
+        display: false, // Hide Y axis
+      },
+    },
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-700 flex items-center justify-center p-6">
-      <div className="w-full max-w-5xl">
+    <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
+      <div className="w-full max-w-4xl">
         {/* Header */}
-        <div className="text-center mb-10">
-          <h1 className="text-5xl font-extrabold text-white drop-shadow-xl tracking-wide animate-pulse">
-            🌤️ WeatherWise
-          </h1>
-          <p className="text-blue-100 text-lg mt-2">
-            Search by city, zip, or use your location
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-gray-800">🌤️ WeatherWise</h1>
+          <p className="text-gray-500 mt-2">
+            Search by city or use your location
           </p>
         </div>
 
         {/* Search Section */}
-        <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-6 mb-10 shadow-2xl border border-white/20">
+        <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
           <form
             onSubmit={handleSubmit}
             className="flex flex-col sm:flex-row gap-4"
@@ -64,14 +152,14 @@ const WeatherApp: React.FC = () => {
               type="text"
               value={locationInput}
               onChange={(e) => setLocationInput(e.target.value)}
-              placeholder="e.g., Paris, 90210, 40.71,-74.01"
-              className="flex-1 px-5 py-3 rounded-2xl border border-white/30 bg-white/20 text-white placeholder-blue-200 focus:outline-none focus:ring-4 focus:ring-blue-300/40 text-lg shadow-inner"
+              placeholder="e.g., London, 90210, 40.71,-74.01"
+              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800"
               required
             />
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-indigo-600 hover:to-purple-700 disabled:opacity-60 text-white font-semibold rounded-2xl shadow-lg hover:shadow-2xl transition-transform transform hover:scale-105 text-lg"
+              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium rounded-lg shadow transition"
             >
               {loading ? "Loading..." : "Get Weather"}
             </button>
@@ -79,7 +167,7 @@ const WeatherApp: React.FC = () => {
           <button
             onClick={handleUseCurrentLocation}
             disabled={loading}
-            className="mt-5 w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-teal-700 disabled:opacity-60 text-white font-medium rounded-2xl shadow-lg hover:shadow-2xl transition-all transform hover:scale-105 flex items-center justify-center gap-2 mx-auto animate-bounce-slow"
+            className="mt-4 w-full sm:w-auto px-6 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white font-medium rounded-lg shadow transition flex items-center justify-center gap-2 mx-auto"
           >
             📍 Use My Location
           </button>
@@ -87,90 +175,123 @@ const WeatherApp: React.FC = () => {
 
         {/* Error */}
         {error && (
-          <div className="bg-red-500/20 border border-red-400 text-red-100 p-4 rounded-2xl mb-8 text-center animate-shake">
+          <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-lg mb-6 text-center">
             ⚠️ {error}
           </div>
         )}
 
-        {/* Current Weather */}
+        {/* Main Weather Card */}
         {current && (
-          <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-8 mb-10 shadow-2xl border border-white/20 text-white">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-              <div className="text-center md:text-left">
-                <h2 className="text-3xl font-bold mb-1">
-                  {current.name}, {current.sys.country}
-                </h2>
-                <p className="text-blue-100 text-lg mb-6">
-                  {formatDateTime(current.dt, current.timezone)}
-                </p>
+          <div className="bg-white rounded-xl shadow-lg p-6">
+            {/* City Input Row */}
+            <div className="flex items-center gap-2 mb-6">
+              <label className="text-gray-700 font-medium">Your city</label>
+              <input
+                type="text"
+                value={current.name}
+                readOnly
+                className="px-3 py-1 border border-gray-300 rounded-md bg-gray-50 text-gray-800"
+              />
+            </div>
+
+            {/* Date & Time */}
+            <div className="text-gray-500 text-sm mb-6">
+              {formatDateTime(current.dt, current.timezone)}
+            </div>
+
+            {/* Two Columns Layout */}
+            <div className="flex flex-col md:flex-row gap-8">
+
+              {/* LEFT COLUMN: Current Weather */}
+              <div className="flex-1">
                 <div className="flex items-center gap-4 mb-4">
                   <img
-                    src={`https://openweathermap.org/img/wn/${current.weather[0].icon}@4x.png`}
+                    src={`https://openweathermap.org/img/wn/${current.weather[0].icon}@2x.png`}
                     alt={current.weather[0].description}
-                    className="w-28 h-28 animate-fadeIn"
+                    className="w-16 h-16"
                   />
                   <div>
-                    <div className="text-6xl font-extrabold drop-shadow-lg animate-slideUp">
+                    <div className="text-5xl font-bold text-gray-800">
                       {formatTemp(current.main.temp)}
                     </div>
-                    <div className="text-blue-100 capitalize text-lg">
+                    <div className="text-xl font-semibold text-gray-700 capitalize">
                       {current.weather[0].description}
                     </div>
                   </div>
                 </div>
-              </div>
-              {/* Extra Details */}
-              <div className="grid grid-cols-2 gap-4 w-full max-w-md">
-                {[
-                  {
-                    label: "Feels Like",
-                    value: formatTemp(current.main.feels_like),
-                  },
-                  { label: "Humidity", value: `${current.main.humidity}%` },
-                  { label: "Wind", value: `${current.wind.speed} m/s` },
-                  { label: "Pressure", value: `${current.main.pressure} hPa` },
-                ].map((info, i) => (
-                  <div
-                    key={i}
-                    className="bg-white/10 rounded-xl p-5 text-center hover:scale-105 transition-transform shadow-md"
-                  >
-                    <div className="text-sm text-blue-100">{info.label}</div>
-                    <div className="text-xl font-semibold">{info.value}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
 
-        {/* Forecast */}
-        {forecast && (
-          <div className="bg-white/10 backdrop-blur-xl rounded-3xl p-6 shadow-2xl border border-white/20">
-            <h3 className="text-2xl font-bold text-white mb-6 text-center">
-              5-Day Forecast
-            </h3>
-            <div className="flex overflow-x-auto gap-4 pb-4 snap-x snap-mandatory scrollbar-hide">
-              {forecast.list.slice(0, 40).map((item: any, i: number) => (
-                <div
-                  key={i}
-                  className="flex-shrink-0 snap-center w-36 bg-white/10 rounded-2xl p-4 text-center text-white hover:bg-white/20 hover:scale-105 transition-all shadow-md"
-                >
-                  <div className="text-xs text-blue-100 mb-2">
-                    {formatDateTime(item.dt, forecast.city.timezone)}
+                {/* Humidity & Wind */}
+                <div className="grid grid-cols-2 gap-6 text-sm text-gray-600 mt-6">
+                  <div>
+                    <div className="font-medium">Humidity</div>
+                    <div>{current.main.humidity}%</div>
                   </div>
-                  <img
-                    src={`https://openweathermap.org/img/wn/${item.weather[0].icon}@2x.png`}
-                    alt={item.weather[0].description}
-                    className="w-14 h-14 mx-auto mb-2"
-                  />
-                  <div className="text-lg font-semibold mb-1">
-                    {formatTemp(item.main.temp)}
-                  </div>
-                  <div className="text-xs text-blue-100 capitalize">
-                    {item.weather[0].main}
+                  <div>
+                    <div className="font-medium">Wind speed</div>
+                    <div>{current.wind.speed} m/s</div>
                   </div>
                 </div>
-              ))}
+              </div>
+
+              {/* RIGHT COLUMN: Chart + Forecast */}
+              <div className="flex-1">
+                {/* Temperature Chart */}
+                <div className="mb-6">
+                  <h3 className="text-sm font-medium text-gray-700 mb-2">Temperature</h3>
+                  {forecast && (
+                    <div className="relative h-32 bg-blue-50 rounded-lg overflow-hidden">
+                      <Line data={chartData} options={chartOptions} />
+                      {current && (
+                        <div className="absolute top-2 left-6 text-blue-600 font-bold text-lg z-10">
+                          {formatTemp(current.main.temp)}°F
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* 4-Day Forecast Cards */}
+                <div className="grid grid-cols-4 gap-2">
+                  {dailyForecast.map((day, index) => {
+                    const date = new Date(
+                      (day.dt + (forecast?.city?.timezone ?? 0)) * 1000
+                    );
+                    const isToday =
+                      date.toDateString() === new Date().toDateString();
+                    const dayLabel = isToday
+                      ? "Today"
+                      : date.toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        });
+
+                    return (
+                      <div
+                        key={index}
+                        className={`p-3 rounded-lg text-center ${
+                          isToday
+                            ? "bg-blue-600 text-white"
+                            : "bg-gray-100 text-gray-800 hover:bg-gray-200"
+                        } transition`}
+                      >
+                        <div className="text-xs mb-1">{dayLabel}</div>
+                        <img
+                          src={`https://openweathermap.org/img/wn/${day.weather[0].icon}@2x.png`}
+                          alt={day.weather[0].description}
+                          className="w-8 h-8 mx-auto mb-1"
+                        />
+                        <div className="text-xs font-medium mb-1">
+                          {formatTemp(day.main.temp)}
+                        </div>
+                        <div className="text-[10px] opacity-80">
+                          Humidity {day.main.humidity}%
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
             </div>
           </div>
         )}
