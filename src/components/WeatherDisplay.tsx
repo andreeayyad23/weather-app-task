@@ -58,10 +58,7 @@ interface WeatherDisplayProps {
   forecast: Forecast | null;
   error: string | null;
   loading: boolean;
-  onSearchSubmit: (location: string) => void;
-  onUseCurrentLocation: () => void;
-  locationInput: string;
-  onLocationInputChange: (value: string) => void;
+  // Removed unused props
 }
 
 const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
@@ -69,25 +66,18 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
   forecast,
   error,
   loading,
-  onSearchSubmit,
-  onUseCurrentLocation,
-  locationInput,
-  onLocationInputChange,
 }) => {
   // 🕒 Helpers
   const formatDateTime = (ts: number, offset: number = 0) => {
-    // Create UTC timestamp (base + offset)
     const utc = (ts + offset) * 1000;
     const d = new Date(utc);
-
-    // Format manually with correct time zone offset
     return d.toLocaleString("en-US", {
       weekday: "short",
       month: "short",
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
-      timeZone: "UTC", // Force UTC to use offset correctly
+      timeZone: "UTC",
     });
   };
 
@@ -175,65 +165,16 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
         </p>
       </div>
 
-      {/* SEARCH */}
-      <div className="bg-white rounded-3xl shadow-xl p-6 sm:p-8 mb-8 border border-blue-200">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSearchSubmit(locationInput);
-          }}
-          className="flex flex-col sm:flex-row gap-4 mb-4"
-        >
-          <input
-            type="text"
-            value={locationInput}
-            onChange={(e) => onLocationInputChange(e.target.value)}
-            placeholder="Enter city, ZIP, or coordinates"
-            className="flex-1 px-5 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-300 transition text-lg text-gray-700 placeholder-gray-400"
-            required
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-1 text-lg flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {loading ? (
-              <>
-                <svg
-                  className="animate-spin h-5 w-5 text-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.37 0 0 5.37 0 12h4z"
-                  ></path>
-                </svg>{" "}
-                Loading...
-              </>
-            ) : (
-              <>🔍 Get Weather</>
-            )}
-          </button>
-        </form>
-
-        <button
-          onClick={onUseCurrentLocation}
-          disabled={loading}
-          className="mt-2 sm:mt-4 w-full px-8 py-3 bg-green-500 hover:bg-green-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-1 flex items-center justify-center gap-2 text-lg disabled:opacity-50"
-        >
-          📍 Use My Current Location
-        </button>
+      {/* 🌈 REPLACED SEARCH WITH A BEAUTIFUL COMMENT */}
+      <div className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-3xl shadow-xl p-6 sm:p-8 mb-8 text-center">
+        <div className="text-2xl sm:text-3xl font-bold mb-3">🌤️ Welcome to WeatherWise!</div>
+        <p className="text-lg sm:text-xl opacity-90 max-w-2xl mx-auto leading-relaxed">
+          Your local forecast is automatically loaded based on your current location. 
+          Stay prepared, stay comfortable, and enjoy every sunny (or rainy!) moment.
+        </p>
+        <div className="mt-4 text-blue-100 italic text-base sm:text-lg">
+          “Weather is a great metaphor for life — sometimes stormy, often beautiful.” ☔→☀️
+        </div>
       </div>
 
       {/* ERROR */}
@@ -401,6 +342,14 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Show loading state if needed */}
+      {loading && !current && !error && (
+        <div className="text-center py-10">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-600 mb-4"></div>
+          <p className="text-blue-700 text-xl">Loading your local weather...</p>
         </div>
       )}
     </div>
