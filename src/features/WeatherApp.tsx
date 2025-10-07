@@ -35,6 +35,7 @@ const WeatherApp: React.FC = () => {
       <div className="absolute bottom-10 right-10 w-72 h-72 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-40 animate-pulse delay-1000"></div>
 
       <div className="relative z-10 w-full max-w-6xl">
+        {/* 🔸 Removed `language` prop — WeatherDisplay manages it internally */}
         <WeatherDisplay
           current={data.current}
           forecast={data.forecast}

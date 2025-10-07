@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -14,7 +14,7 @@ import {
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 
-// ✅ Register Chart.js components once
+// Register Chart.js components
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -25,7 +25,7 @@ ChartJS.register(
   Legend
 );
 
-// 🌤️ Interfaces
+// Interfaces
 interface CurrentWeather {
   name: string;
   sys: { country: string };
@@ -58,7 +58,10 @@ interface WeatherDisplayProps {
   forecast: Forecast | null;
   error: string | null;
   loading: boolean;
-  // Removed unused props
+  onSearchSubmit: (location: string) => void;
+  onUseCurrentLocation: () => void;
+  locationInput: string;
+  onLocationInputChange: (value: string) => void;
 }
 
 const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
@@ -66,12 +69,59 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
   forecast,
   error,
   loading,
+  onSearchSubmit,
+  onUseCurrentLocation,
+  locationInput,
+  onLocationInputChange,
 }) => {
-  // 🕒 Helpers
+  const [language, setLanguage] = useState<"en" | "ar">("en");
+
+  const toggleLanguage = () => {
+    setLanguage((prev) => (prev === "en" ? "ar" : "en"));
+  };
+
+  const t = (key: string): string => {
+    const translations: Record<string, Record<string, string>> = {
+      title: { en: "🌤️ WeatherWise", ar: "🌤️ ويذر وايز" },
+      subtitle: {
+        en: "Your insightful weather companion",
+        ar: "رفيقك البصير بالطقس",
+      },
+      searchPlaceholder: {
+        en: "Enter city, ZIP, or coordinates",
+        ar: "أدخل المدينة أو الرمز البريدي أو الإحداثيات",
+      },
+      getWeather: { en: "🔍 Get Weather", ar: "🔍 احصل على الطقس" },
+      loading: { en: "Loading...", ar: "جارٍ التحميل..." },
+      useLocation: {
+        en: "📍 Use My Current Location",
+        ar: "📍 استخدام موقعي الحالي",
+      },
+      errorTitle: {
+        en: "Oops! Something went wrong.",
+        ar: "عفوًا! حدث خطأ ما.",
+      },
+      cityLabel: { en: "City:", ar: "المدينة:" },
+      feelsLike: { en: "Feels Like:", ar: "الإحساس الحراري:" },
+      highLow: { en: "High/Low:", ar: "العظمى/الصغرى:" },
+      humidity: { en: "Humidity", ar: "الرطوبة" },
+      wind: { en: "Wind", ar: "الرياح" },
+      currentWeather: { en: "Current Weather", ar: "الطقس الحالي" },
+      tempTrend: { en: "4-Day Temperature Trend", ar: "اتجاه درجة الحرارة لأربعة أيام" },
+      extendedForecast: { en: "Extended Forecast", ar: "التنبؤ الممتد" },
+      today: { en: "Today", ar: "اليوم" },
+      languageToggle: { en: "العربية", ar: "English" },
+    };
+    return translations[key]?.[language] || key;
+  };
+
+  const dir = language === "ar" ? "rtl" : "ltr";
+
+  // Helpers
   const formatDateTime = (ts: number, offset: number = 0) => {
     const utc = (ts + offset) * 1000;
     const d = new Date(utc);
-    return d.toLocaleString("en-US", {
+    return d.toLocaleString(language === "ar" ? "ar-SA" : "en-US", {
       weekday: "short",
       month: "short",
       day: "numeric",
@@ -83,16 +133,12 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
 
   const formatTemp = (t: number) => `${Math.round(t)}°`;
 
-  // 🌤️ Extract 4 days
   const getDailyForecast = () => {
     if (!forecast) return [];
     const daily = [];
     const seenDates = new Set();
-
     for (const item of forecast.list) {
-      const date = new Date(
-        (item.dt + forecast.city.timezone) * 1000
-      ).toDateString();
+      const date = new Date((item.dt + forecast.city.timezone) * 1000).toDateString();
       if (!seenDates.has(date)) {
         seenDates.add(date);
         daily.push(item);
@@ -104,16 +150,17 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
 
   const dailyForecast = getDailyForecast();
 
-  // 📊 Chart Data
+  // Chart Data
   const chartData: ChartData<"line"> = {
     labels: dailyForecast.map((item) =>
-      new Date(
-        (item.dt + (forecast?.city?.timezone ?? 0)) * 1000
-      ).toLocaleDateString("en-US", { weekday: "short", day: "numeric" })
+      new Date((item.dt + (forecast?.city?.timezone ?? 0)) * 1000).toLocaleDateString(
+        language === "ar" ? "ar-SA" : "en-US",
+        { weekday: "short", day: "numeric" }
+      )
     ),
     datasets: [
       {
-        label: "Temperature (°F)",
+        label: language === "ar" ? "درجة الحرارة (فهرنهايت)" : "Temperature (°F)",
         data: dailyForecast.map((item) => Math.round(item.main.temp)),
         fill: true,
         backgroundColor: "rgba(59, 130, 246, 0.15)",
@@ -128,7 +175,7 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
     ],
   };
 
-  // 📈 Chart Options
+  // Chart Options
   const chartOptions: ChartOptions<"line"> = {
     responsive: true,
     maintainAspectRatio: false,
@@ -136,7 +183,8 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
       legend: { display: false },
       tooltip: {
         callbacks: {
-          label: (context: TooltipItem<"line">) => `${context.raw}°F`,
+          label: (context: TooltipItem<"line">) =>
+            `${context.raw}${language === "ar" ? "°ف" : "°F"}`,
           title: (context: TooltipItem<"line">[]) => context[0].label,
         },
         backgroundColor: "rgba(0,0,0,0.7)",
@@ -152,29 +200,88 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
     },
   };
 
-  // 🌈 UI
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 pb-20 pt-10">
+    <div dir={dir} className="w-full max-w-5xl mx-auto px-4 sm:px-6 pb-20 pt-10" lang={language}>
+      {/* Language Toggle */}
+      <div className="flex justify-end mb-4">
+        <button
+          onClick={toggleLanguage}
+          className="px-3 py-1 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg text-sm font-medium transition shadow"
+          aria-label={language === "en" ? "Switch to Arabic" : "Switch to English"}
+        >
+          {t("languageToggle")}
+        </button>
+      </div>
+
       {/* HEADER */}
       <div className="text-center mb-8 sm:mb-12">
         <h1 className="text-4xl sm:text-5xl font-extrabold text-blue-800 drop-shadow-md flex items-center justify-center gap-3">
-          🌤️ WeatherWise
+          {t("title")}
         </h1>
         <p className="text-blue-600 mt-3 text-lg sm:text-xl font-medium">
-          Your insightful weather companion
+          {t("subtitle")}
         </p>
       </div>
 
-      {/* 🌈 REPLACED SEARCH WITH A BEAUTIFUL COMMENT */}
-      <div className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-3xl shadow-xl p-6 sm:p-8 mb-8 text-center">
-        <div className="text-2xl sm:text-3xl font-bold mb-3">🌤️ Welcome to WeatherWise!</div>
-        <p className="text-lg sm:text-xl opacity-90 max-w-2xl mx-auto leading-relaxed">
-          Your local forecast is automatically loaded based on your current location. 
-          Stay prepared, stay comfortable, and enjoy every sunny (or rainy!) moment.
-        </p>
-        <div className="mt-4 text-blue-100 italic text-base sm:text-lg">
-          “Weather is a great metaphor for life — sometimes stormy, often beautiful.” ☔→☀️
-        </div>
+      {/* SEARCH */}
+      <div className="bg-white rounded-3xl shadow-xl p-6 sm:p-8 mb-8 border border-blue-200">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSearchSubmit(locationInput);
+          }}
+          className="flex flex-col sm:flex-row gap-4 mb-4"
+        >
+          <input
+            type="text"
+            value={locationInput}
+            onChange={(e) => onLocationInputChange(e.target.value)}
+            placeholder={t("searchPlaceholder")}
+            className="flex-1 px-5 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-300 transition text-lg text-gray-700 placeholder-gray-400"
+            required
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-1 text-lg flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            {loading ? (
+              <>
+                <svg
+                  className="animate-spin h-5 w-5 text-white"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.37 0 0 5.37 0 12h4z"
+                  ></path>
+                </svg>{" "}
+                {t("loading")}
+              </>
+            ) : (
+              t("getWeather")
+            )}
+          </button>
+        </form>
+
+        <button
+          onClick={onUseCurrentLocation}
+          disabled={loading}
+          className="mt-2 sm:mt-4 w-full px-8 py-3 bg-green-500 hover:bg-green-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-1 flex items-center justify-center gap-2 text-lg disabled:opacity-50"
+        >
+          {t("useLocation")}
+        </button>
       </div>
 
       {/* ERROR */}
@@ -192,7 +299,7 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
               <path d="M2.93 17.07A10 10 0 1 1 17.07 2.93 10 10 0 0 1 2.93 17.07zM9 11V9h2v6H9v-4zM9 5h2v2H9V5z" />
             </svg>
             <div>
-              <p className="font-bold text-lg">Oops! Something went wrong.</p>
+              <p className="font-bold text-lg">{t("errorTitle")}</p>
               <p className="text-md">{error}</p>
             </div>
           </div>
@@ -202,14 +309,10 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
       {/* MAIN WEATHER */}
       {current && (
         <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-blue-200">
-          {/* City + Time */}
           <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
             <div className="flex items-center gap-3 flex-wrap justify-center">
-              <label
-                htmlFor="city-display"
-                className="text-blue-700 text-xl font-bold"
-              >
-                City:
+              <label htmlFor="city-display" className="text-blue-700 text-xl font-bold">
+                {t("cityLabel")}
               </label>
               <input
                 id="city-display"
@@ -224,12 +327,11 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
             </div>
           </div>
 
-          {/* 2 Columns */}
           <div className="flex flex-col lg:flex-row gap-8">
             {/* LEFT - Current */}
             <div className="flex-1 bg-gradient-to-br from-blue-500 to-indigo-600 text-white p-8 rounded-2xl shadow-lg">
               <h2 className="text-2xl sm:text-3xl font-bold mb-6">
-                Current Weather
+                {t("currentWeather")}
               </h2>
 
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-6">
@@ -248,28 +350,25 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
                 </div>
               </div>
 
-              {/* Details */}
               <div className="grid grid-cols-2 gap-6 border-t border-blue-400 pt-6 text-lg">
                 <div>
-                  🌡️ <span className="font-semibold">Feels Like:</span>{" "}
+                  🌡️ <span className="font-semibold">{t("feelsLike")}</span>{" "}
                   {formatTemp(current.main.feels_like)}
                 </div>
                 <div>
-                  ⬆️⬇️ <span className="font-semibold">High/Low:</span>{" "}
-                  {formatTemp(current.main.temp_max)} /{" "}
-                  {formatTemp(current.main.temp_min)}
+                  ⬆️⬇️ <span className="font-semibold">{t("highLow")}</span>{" "}
+                  {formatTemp(current.main.temp_max)} / {formatTemp(current.main.temp_min)}
                 </div>
-                <div>💧 Humidity: {current.main.humidity}%</div>
-                <div>🌬️ Wind: {current.wind.speed} m/s</div>
+                <div>💧 {t("humidity")}: {current.main.humidity}%</div>
+                <div>🌬️ {t("wind")}: {current.wind.speed} m/s</div>
               </div>
             </div>
 
             {/* RIGHT - Chart + Forecast */}
             <div className="flex-1 p-6 bg-blue-50 rounded-2xl shadow-inner border border-blue-100">
-              {/* Chart */}
               <div className="mb-8">
                 <h3 className="text-lg sm:text-xl font-bold text-blue-700 mb-4 flex items-center gap-2">
-                  📈 4-Day Temperature Trend
+                  📈 {t("tempTrend")}
                 </h3>
                 {forecast && (
                   <div className="relative h-48 sm:h-56 bg-white rounded-xl shadow-md p-3 border border-blue-100">
@@ -278,21 +377,17 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
                 )}
               </div>
 
-              {/* Forecast Cards */}
               <div>
                 <h3 className="text-lg sm:text-xl font-bold text-blue-700 mb-4 flex items-center gap-2">
-                  🗓️ Extended Forecast
+                  🗓️ {t("extendedForecast")}
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {dailyForecast.map((day, index) => {
-                    const date = new Date(
-                      (day.dt + (forecast?.city?.timezone ?? 0)) * 1000
-                    );
-                    const isToday =
-                      date.toDateString() === new Date().toDateString();
+                    const date = new Date((day.dt + (forecast?.city?.timezone ?? 0)) * 1000);
+                    const isToday = date.toDateString() === new Date().toDateString();
                     const dayLabel = isToday
-                      ? "Today"
-                      : date.toLocaleDateString("en-US", {
+                      ? t("today")
+                      : date.toLocaleDateString(language === "ar" ? "ar-SA" : "en-US", {
                           weekday: "short",
                           day: "numeric",
                         });
@@ -342,14 +437,6 @@ const WeatherDisplay: React.FC<WeatherDisplayProps> = ({
               </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Show loading state if needed */}
-      {loading && !current && !error && (
-        <div className="text-center py-10">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-600 mb-4"></div>
-          <p className="text-blue-700 text-xl">Loading your local weather...</p>
         </div>
       )}
     </div>
